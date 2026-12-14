@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Letter Rush</title>
+  <meta name="description" content="A fast word-finding party game. Chain neighbouring letters, beat the clock, play with friends from any browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23ffb547'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='900' font-size='38' text-anchor='middle' fill='%232a2350'%3ELR%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+
+    <!-- Home -->
+    <section class="screen" id="screen-home">
+      <h1 class="logo" aria-label="Letter Rush">
+        <span>L</span><span>E</span><span>T</span><span>T</span><span>E</span><span>R</span>
+        <span class="gap"></span>
+        <span>R</span><span>U</span><span>S</span><span>H</span>
+      </h1>
+      <p class="tagline">Chain neighbouring letters into words before the clock runs out.</p>
+
+      <div class="card home-card">
+        <label class="field">
+          <span>Your name</span>
+          <input id="name" maxlength="16" autocomplete="nickname" placeholder="e.g. Sam">
+        </label>
+        <button id="create-btn" class="btn primary big">Create a room</button>
+        <div class="divider"><span>or join one</span></div>
+        <div class="join-row">
+          <input id="join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+          <button id="join-btn" class="btn">Join</button>
+        </div>
+        <p id="home-status" class="status" role="status"></p>
+      </div>
+
+      <details class="card howto">
+        <summary>How to play</summary>
+        <ul>
+          <li>Everyone gets the same grid of letters and the same timer.</li>
+          <li>Make words by chaining tiles that touch: sideways, up, down or diagonally. Each tile can be used once per word.</li>
+          <li>Type the word, or tap tiles one after another, then press <kbd>Enter</kbd> or <b>Submit</b>.</li>
+          <li>Longer words score more: 3–4 letters 1 pt, 5 letters 2, 6 letters 3, 7 letters 5, 8+ letters 11.</li>
+          <li>With <b>Cancel shared words</b> on, a word that more than one player found scores nothing for anyone.</li>
+          <li>The <b>Qu</b> tile counts as two letters.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Lobby -->
+    <section class="screen" id="screen-lobby" hidden>
+      <div class="card lobby-head">
+        <div class="label">Room code</div>
+        <div id="room-code" class="room-code">----</div>
+        <div class="share-row">
+          <input id="share-link" readonly aria-label="Invite link">
+          <button id="copy-btn" class="btn small">Copy link</button>
+        </div>
+        <p id="share-note" class="hint"></p>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="card">
+          <h2>Players <span id="player-count" class="muted"></span></h2>
+          <ul id="lobby-players" class="player-list"></ul>
+        </div>
+        <div class="card">
+          <h2>Rules</h2>
+          <div class="settings">
+            <label>Board
+              <select id="set-size">
+                <option value="4">4 × 4</option>
+                <option value="5">5 × 5</option>
+              </select>
+            </label>
+            <label>Round length
+              <select id="set-duration">
+                <option value="60">1:00</option>
+                <option value="90">1:30</option>
+                <option value="120">2:00</option>
+                <option value="180">3:00</option>
+                <option value="240">4:00</option>
+              </select>
+            </label>
+            <label>Shortest word
+              <select id="set-minlen">
+                <option value="3">3 letters</option>
+                <option value="4">4 letters</option>
+                <option value="5">5 letters</option>
+              </select>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="set-cancel">
+              Cancel shared words
+            </label>
+          </div>
+          <p id="settings-note" class="hint"></p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="start-btn" class="btn primary big">Start round</button>
+        <p id="lobby-wait" class="status">Waiting for the host to start…</p>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section class="screen" id="screen-game" hidden>
+      <header class="game-bar">
+        <span id="round-label" class="pill">Round 1</span>
+        <span id="timer" class="timer">3:00</span>
+        <span id="min-label" class="pill">3+ letters</span>
+      </header>
+
+      <div class="game-layout">
+        <div class="play-col">
+          <div id="board" class="board"></div>
+          <div class="word-row">
+            <input id="word-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type or tap tiles" aria-label="Word">
+            <button id="clear-btn" class="btn small ghost" title="Clear (Esc)">Clear</button>
+            <button id="submit-btn" class="btn primary">Submit</button>
+          </div>
+          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+          <button id="end-btn" class="btn small ghost host-only">End round now</button>
+        </div>
+
+        <aside class="side-col">
+          <div class="card">
+            <h2>Your words <span id="found-summary" class="muted"></span></h2>
+            <ul id="found-list" class="found-list"></ul>
+          </div>
+          <div class="card">
+            <h2>Players</h2>
+            <ul id="game-players" class="player-list compact"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen" id="screen-results" hidden>
+      <h2 id="results-title" class="results-title">Round 1 results</h2>
+      <p id="results-winner" class="winner"></p>
+
+      <div class="results-layout">
+        <div class="card results-board-card">
+          <div id="results-board" class="board small"></div>
+          <p id="results-word" class="hint center">Click any word to see it on the board.</p>
+        </div>
+        <div class="card">
+          <table class="standings">
+            <thead><tr><th>#</th><th>Player</th><th>Round</th><th>Total</th></tr></thead>
+            <tbody id="standings"></tbody>
+          </table>
+          <p id="results-legend" class="hint"></p>
+        </div>
+      </div>
+
+      <div id="results-players" class="results-players"></div>
+
+      <div class="card">
+        <h2>Words nobody found <span id="missed-summary" class="muted"></span></h2>
+        <div id="missed" class="chips"></div>
+      </div>
+
+      <div class="actions">
+        <button id="next-btn" class="btn primary big host-only">Next round</button>
+        <button id="lobby-btn" class="btn host-only">Change rules</button>
+        <p id="results-wait" class="status">Waiting for the host to start the next round…</p>
+      </div>
+    </section>
+
+    <!-- Message (errors, disconnects) -->
+    <section class="screen" id="screen-message" hidden>
+      <div class="card center">
+        <h2 id="message-title">Disconnected</h2>
+        <p id="message-text"></p>
+        <button id="home-btn" class="btn primary">Back to start</button>
+      </div>
+    </section>
+
+    <div id="loading" class="loading">Loading dictionary…</div>
+  </main>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/words.js"></script>
+  <script src="js/dict.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
